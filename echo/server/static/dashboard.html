@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🌌 Echo — Mission Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: radial-gradient(circle at 10% 10%, #1e1b4b 0%, #090d16 55%, #020408 100%);
+    --primary: #6366f1;
+    --secondary: #a855f7;
+    --accent: #ec4899;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --panel-bg: rgba(13, 20, 38, 0.45);
+    --panel-border: rgba(255, 255, 255, 0.07);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Plus Jakarta Sans', 'Outfit', -apple-system, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding: 20px 32px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+  
+  .logo-area {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    font-family: 'Outfit', sans-serif;
+    font-size: 32px; font-weight: 800;
+    background: linear-gradient(90deg, #818cf8 0%, #c084fc 40%, #f472b6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+    text-shadow: 0 0 30px rgba(99, 102, 241, 0.2);
+  }
+  
+  .tabs-bar {
+    display: flex; gap: 8px;
+  }
+
+  .tab-btn {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  
+  .tab-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+  
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45);
+  }
+
+  .status-area {
+    display: flex; gap: 16px; align-items: center;
+  }
+
+  .pulse-container {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 8px 16px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 13px; font-weight: 500;
+  }
+
+  .pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse 2s infinite;
+  }
+  .pulse.paused { background: var(--warning); animation: none; }
+  
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+  
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  
+  .card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card:hover { 
+    border-color: rgba(255, 255, 255, 0.15); 
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+  
+  .card h2 {
+    font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-muted); margin-bottom: 20px; font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 8px;
+  }
+  
+  .card.wide  { grid-column: span 2; }
+  .card.full  { grid-column: span 3; }
+  
+  /* INPUT */
+  .task-input-wrapper {
+    display: flex; gap: 12px; width: 100%;
+  }
+
+  .task-input {
+    flex: 1; padding: 16px 20px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    color: white; font-size: 15px;
+    font-family: inherit;
+    transition: all 0.25s;
+  }
+  .task-input:focus { 
+    outline: none; 
+    border-color: var(--primary); 
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2); 
+    background: rgba(0, 0, 0, 0.4);
+  }
+  
+  /* BUTTONS */
+  button {
+    font-family: inherit;
+    color: white; border: none;
+    padding: 10px 20px; border-radius: 12px;
+    font-weight: 600; cursor: pointer; font-size: 14px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  
+  button.primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  }
+  button.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  }
+  
+  button.success {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+  }
+  button.success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+  }
+
+  button.ghost {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+  }
+  button.ghost:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat-card {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 20px; border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex; flex-direction: column; gap: 6px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+    background: linear-gradient(to bottom, var(--primary), var(--accent));
+  }
+  .stat-card.action::before { background: var(--success); }
+  .stat-card.help::before { background: var(--warning); }
+  .stat-card.skill::before { background: var(--secondary); }
+
+  .stat-num { font-size: 28px; font-weight: 800; font-family: 'Outfit', sans-serif; letter-spacing: -0.5px;}
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;}
+  
+  /* CHAT MESSAGES */
+  .chat-msg {
+    max-width: 85%; padding: 10px 16px; border-radius: 16px; font-size: 14px; margin: 6px 0;
+    line-height: 1.4;
+    animation: bubbleIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes bubbleIn { 
+    from {opacity: 0; transform: scale(0.96) translateY(6px);} 
+    to {opacity: 1; transform: scale(1) translateY(0);} 
+  }
+  
+  .chat-msg.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+  }
+  
+  .chat-msg.echo {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    border-bottom-left-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  
+  .chat-msg.system {
+    align-self: center;
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.02);
+    text-align: center;
+    font-weight: 500;
+  }
+
+  /* LIVE TRACE */
+  #trace {
+    max-height: 350px; overflow-y: auto;
+    font-family: "SF Mono", Monaco, Fira Code, monospace; font-size: 13px;
+    display: flex; flex-direction: column; gap: 8px;
+    padding-right: 8px;
+  }
+  .trace-entry {
+    padding: 10px 14px; border-radius: 10px;
+    border-left: 4px solid;
+    animation: slideIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes slideIn { from {opacity:0; transform: translateY(8px);} to {opacity:1; transform: translateY(0);} }
+  
+  .trace-thought   { background: rgba(99, 102, 241, 0.07);  border-color: var(--primary); }
+  .trace-action    { background: rgba(16, 185, 129, 0.07);  border-color: var(--success); }
+  .trace-brain     { background: rgba(236, 72, 153, 0.07);  border-color: var(--accent); }
+  .trace-help      { background: rgba(245, 158, 11, 0.08);  border-color: var(--warning); }
+  .trace-task      { background: rgba(56, 189, 248, 0.08);  border-color: #38bdf8; font-weight: 600;}
+  .trace-skill     { background: rgba(168, 85, 247, 0.08);  border-color: var(--secondary); }
+  .trace-error     { background: rgba(239, 68, 68, 0.08);   border-color: var(--error); }
+  
+  .ts { color: rgba(255,255,255,0.25); font-size: 11px; margin-right: 10px; font-weight: 500;}
+  
+  /* HELP QUEUE */
+  .help-item {
+    background: rgba(245, 158, 11, 0.04);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+    animation: slideIn 0.3s ease;
+  }
+  .help-item img {
+    max-width: 100%; border-radius: 10px; margin-top: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .help-item input {
+    width: 100%; margin-top: 12px; padding: 12px 14px;
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px; color: #fff; font-size: 14px; font-family: inherit;
+  }
+  .help-item input:focus { outline: none; border-color: var(--warning); }
+  .quick-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .quick-btns button { padding: 6px 12px; font-size: 12px; border-radius: 8px;}
+  
+  /* BRAIN ACTIVITY */
+  .brain-bar {
+    display: flex; align-items: center; gap: 12px;
+    margin: 12px 0;
+  }
+  .brain-name { 
+    width: 90px; font-size: 13px; color: #cbd5e1; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bar-track { flex: 1; height: 8px; background: rgba(255,255,255,0.04); border-radius: 4px; overflow: hidden;}
+  .bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .brain-count { font-size: 12px; color: var(--text-muted); min-width: 45px; text-align: right; font-weight: 700;}
+  
+  /* SKILLS */
+  .skill-row {
+    display: grid; grid-template-columns: 1fr 60px 70px 70px 100px;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(255,255,255,0.02);
+    margin: 8px 0; align-items: center; font-size: 13px;
+    cursor: pointer; transition: all 0.2s;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+  }
+  .skill-row:hover { 
+    background: rgba(255,255,255,0.05); 
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .skill-success-high { color: var(--success); font-weight: 700; }
+  .skill-success-med  { color: var(--warning); font-weight: 700; }
+  .skill-success-low  { color: var(--error); font-weight: 700; }
+  
+  .trust-btn {
+    padding: 5px 10px; font-size: 11px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s;
+  }
+  .trust-btn.trusted {
+    background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .trust-btn.untrusted {
+    background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .trust-btn:hover {
+    transform: scale(1.03);
+  }
+
+  /* SYSTEM HEALTH VIEW */
+  .health-item-status {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.015);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 16px;
+    padding: 18px 24px;
+    transition: all 0.25s;
+  }
+  .health-item-status:hover {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  
+  .status-badge {
+    padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0.5px;
+  }
+  .status-badge.connected {
+    background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);
+  }
+  .status-badge.disconnected {
+    background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.3);
+  }
+  .status-badge.warning {
+    background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3);
+  }
+
+  .tab-content {
+    animation: tabFade 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes tabFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-area">
+    <div class="logo">🌌 E C H O</div>
+    <div style="color:var(--text-muted); font-size:13px; margin-top:4px; font-weight:500;">
+      Mission Control · <span id="current-task" style="color:#fff; font-weight:700;">idle</span>
+    </div>
+  </div>
+  
+  <div class="tabs-bar">
+    <button id="tab-btn-control" class="tab-btn active" onclick="switchTab('control')">🎮 Control Desk</button>
+    <button id="tab-btn-health" class="tab-btn" onclick="switchTab('health')">❤️ System Health</button>
+  </div>
+
+  <div class="status-area">
+    <div class="pulse-container">
+      <div class="pulse" id="status-pulse"></div>
+      <span id="status-text" style="text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">online</span>
+    </div>
+    <button class="ghost" onclick="togglePause()" id="pause-btn">⏸ Pause</button>
+  </div>
+</div>
+
+<!-- TABS WRAPPER -->
+<div id="tab-content-control" class="tab-content">
+  <div class="grid" style="margin-bottom: 20px;">
+    <div class="card full">
+      <h2>🎯 Execute Goal</h2>
+      <div class="task-input-wrapper">
+        <input class="task-input" id="goal-input" placeholder="Instruct Echo — e.g. 'check the weather tomorrow' or 'chat with me'" onkeydown="if(event.key==='Enter') runTask()">
+        <button onclick="runTask()" class="primary" style="padding: 16px 28px;">▶ Execute</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="card full" style="margin-bottom: 20px;">
+    <div class="stats-row">
+      <div class="stat-card task"><div class="stat-num" id="stat-tasks">0</div><div class="stat-label">Tasks Run</div></div>
+      <div class="stat-card action"><div class="stat-num" id="stat-actions">0</div><div class="stat-label">Actions Logged</div></div>
+      <div class="stat-card help"><div class="stat-num" id="stat-helps">0</div><div class="stat-label">Assists</div></div>
+      <div class="stat-card skill"><div class="stat-num" id="stat-skills">0</div><div class="stat-label">Skills Stored</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- CHAT DESK -->
+    <div class="card wide" style="display:flex; flex-direction:column; height:450px;">
+      <h2>💬 Conversation Desk</h2>
+      <div id="chat-messages" style="flex:1; overflow-y:auto; padding:12px; background:rgba(0,0,0,0.2); border-radius:14px; border:1px solid rgba(255,255,255,0.03); display:flex; flex-direction:column; gap:10px;">
+        <div class="system-msg" style="text-align:center; font-size:12px; color:var(--text-muted); margin:auto 0;">
+          Start a conversation by typing above or ask Echo to run tasks.
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP QUEUE -->
+    <div class="card" style="height:450px; display:flex; flex-direction:column;">
+      <h2>🤝 Human Escalation Queue</h2>
+      <div id="help-queue" style="flex:1; overflow-y:auto; padding-right:4px;">
+        <div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">No active requests.</div>
+      </div>
+    </div>
+    
+    <!-- LIVE TRACE -->
+    <div class="card wide">
+      <h2>📜 Console Live Trace</h2>
+      <div id="trace"></div>
+    </div>
+    
+    <!-- BRAIN ACTIVITY -->
+    <div class="card">
+      <h2>🧠 Model Routing Engine</h2>
+      <div id="brain-bars">
+        <div class="brain-bar">
+          <div class="brain-name">local <span id="status-local" style="color:#64748b;">●</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-local" style="width:0%"></div></div>
+          <div class="brain-count" id="cnt-local">0</div>
+        </div>
+        <div class="brain-bar">
+          <div class="brain-name">groq <span id="status-groq" style="color:#64748b;">●</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-groq" style="width:0%"></div></div>
+          <div class="brain-count" id="cnt-groq">0</div>
+        </div>
+        <div class="brain-bar">
+          <div class="brain-name">gemini <span id="status-gemini" style="color:#64748b;">●</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-gemini" style="width:0%"></div></div>
+          <div class="brain-count" id="cnt-gemini">0</div>
+        </div>
+        <div class="brain-bar">
+          <div class="brain-name">cache 💾</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-cache" style="width:0%; background:linear-gradient(90deg, #10b981, #059669);"></div></div>
+          <div class="brain-count" id="cnt-cache">0</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- SKILL LIBRARY -->
+    <div class="card wide">
+      <h2>📗 Procedural Skill Memory</h2>
+      <div id="skills"><div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">No skills learned yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-content-health" class="tab-content" style="display: none;">
+  <div class="grid">
+    <div class="card full">
+      <h2>❤️ System Integration Registry & Connectivity Checks</h2>
+      <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;" id="health-status-container">
+        <div style="color: var(--text-muted); font-size: 14px; text-align:center; padding: 30px 0;">Performing diagnostics...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const trace = document.getElementById('trace');
+const helpQueue = document.getElementById('help-queue');
+let brainCounts = { local: 0, groq: 0, gemini: 0, cache: 0 };
+let stats = { tasks: 0, actions: 0, helps: 0, skills: 0 };
+let pendingHelps = {};
+
+// ============ WEBSOCKET ============
+const ws = new WebSocket(`ws://${location.host}/ws`);
+
+ws.onopen = () => addTrace('task', 'Connected to Echo Server', null);
+ws.onclose = () => addTrace('error', 'Disconnected from Echo Server', null);
+
+ws.onmessage = (msg) => {
+  const event = JSON.parse(msg.data);
+  if (event.type === 'snapshot') {
+    event.data.forEach(handleEvent);
+    return;
+  }
+  handleEvent(event);
+};
+
+function handleEvent(e) {
+  const t = e.type;
+  const d = e.data || {};
+  const ts = new Date(e.ts).toLocaleTimeString();
+  
+  if (t === 'thought')      addTrace('thought', `💭 ${d.text}`, ts);
+  else if (t === 'action')  { addTrace('action', `🔧 ${d.tool}(${formatArgs(d.args)}) → ${trim(d.result, 80)}`, ts); stats.actions++; }
+  else if (t === 'brain')   { 
+    addTrace('brain', `🧠 ${d.model} · ${d.latency_ms}ms${d.cached?' (cached)':''}`, ts);
+    if (d.cached) brainCounts.cache++;
+    else if (brainCounts[d.model] !== undefined) brainCounts[d.model]++;
+    updateBrainBars();
+  }
+  else if (t === 'help_request') showHelp(e);
+  else if (t === 'help_resolved') { addTrace('help', `✅ Resolved: ${trim(d.answer,60)} (${d.took_sec}s)`, ts); stats.helps++; }
+  else if (t === 'task_start') { 
+    addTrace('task', `🎯 START · ${d.goal}`, ts); 
+    document.getElementById('current-task').textContent = d.goal; 
+    stats.tasks++; 
+    addChatMessage('system', `🎯 Started task: "${d.goal}"`);
+  }
+  else if (t === 'task_end')   { 
+    addTrace('task', `${d.success?'✅':'⚠️'} END (${Math.round(d.duration)}s)`, ts); 
+    document.getElementById('current-task').textContent = 'idle'; 
+    addChatMessage('system', `${d.success ? '✅ Task completed successfully!' : '⚠️ Task execution failed.'}`);
+  }
+  else if (t === 'skill_replay') addTrace('skill', `♻️ Replaying skill: ${d.name} (run #${d.runs})`, ts);
+  else if (t === 'skill_saved')  { addTrace('skill', `📚 New skill saved: ${d.name}`, ts); stats.skills++; loadSkills(); }
+  else if (t === 'control')      addTrace('task', `⚙️ ${d.action}`, ts);
+  else if (t === 'chat_response') {
+    addChatMessage('echo', d.echo_response);
+  }
+  
+  updateStats();
+}
+
+function addTrace(kind, text, ts) {
+  const el = document.createElement('div');
+  el.className = `trace-entry trace-${kind}`;
+  el.innerHTML = ts ? `<span class="ts">${ts}</span>${escape(text)}` : escape(text);
+  trace.prepend(el);
+  while (trace.children.length > 150) trace.lastChild.remove();
+}
+
+function updateBrainBars() {
+  const total = Object.values(brainCounts).reduce((a,b)=>a+b,0) || 1;
+  for (const k of ['local','groq','gemini','cache']) {
+    document.getElementById(`bar-${k}`).style.width = `${(brainCounts[k]/total)*100}%`;
+    document.getElementById(`cnt-${k}`).textContent = brainCounts[k];
+  }
+}
+
+function updateStats() {
+  document.getElementById('stat-tasks').textContent   = stats.tasks;
+  document.getElementById('stat-actions').textContent = stats.actions;
+  document.getElementById('stat-helps').textContent   = stats.helps;
+  document.getElementById('stat-skills').textContent  = stats.skills;
+}
+
+// ============ CHAT CONVERSATION ============
+function addChatMessage(sender, text) {
+  const container = document.getElementById('chat-messages');
+  if (!container) return;
+  
+  const empty = container.querySelector('.system-msg');
+  if (empty) empty.remove();
+  
+  const div = document.createElement('div');
+  div.className = `chat-msg ${sender}`;
+  
+  if (sender === 'system') {
+    div.innerText = text;
+  } else {
+    const senderName = sender === 'user' ? 'You' : 'Echo';
+    div.innerHTML = `<strong style="font-size: 11px; display: block; margin-bottom: 2px; color: ${sender==='user'?'#a5b4fc':'#c084fc'};">${senderName}</strong>${escape(text)}`;
+  }
+  
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ============ HELP QUEUE ============
+function showHelp(event) {
+  const id = event.data.req_id || event.ts;
+  const d = event.data;
+  
+  if (helpQueue.querySelector('[data-empty]') || helpQueue.textContent.includes('No active requests.')) helpQueue.innerHTML = '';
+  
+  const div = document.createElement('div');
+  div.className = 'help-item';
+  div.dataset.id = id;
+  
+  const kindIcon = {captcha:'🔐', otp:'🔢', confirm:'✅', visual:'👁️', text:'❓'}[d.kind] || '🤝';
+  
+  div.innerHTML = `
+    <div style="font-size:12px; color:var(--warning); font-weight:700;">${kindIcon} ${d.kind.toUpperCase()} REQUEST</div>
+    <div style="margin-top:6px; font-size:14px; color:#fff; font-weight:500;">${escape(d.question)}</div>
+    ${d.image_url ? `<img src="${d.image_url}" alt="screenshot">` : ''}
+    ${d.options ? `<div class="quick-btns">${d.options.map(o=>`<button class="primary" onclick="answerHelp('${id}','${escape(o)}')">${escape(o)}</button>`).join('')}</div>` : ''}
+    <input type="text" placeholder="Type response and press Enter..." onkeydown="if(event.key==='Enter') answerHelp('${id}', this.value)">
+  `;
+  helpQueue.prepend(div);
+  pendingHelps[id] = div;
+}
+
+async function answerHelp(id, answer) {
+  await fetch('/api/answer_help', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({id, answer})
+  });
+  if (pendingHelps[id]) {
+    pendingHelps[id].remove();
+    delete pendingHelps[id];
+  }
+  if (Object.keys(pendingHelps).length === 0) {
+    helpQueue.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">No active requests.</div>';
+  }
+}
+
+// ============ TABS & HEALTH ============
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  
+  if (tab === 'control') {
+    document.getElementById('tab-btn-control').classList.add('active');
+    document.getElementById('tab-content-control').style.display = 'block';
+  } else if (tab === 'health') {
+    document.getElementById('tab-btn-health').classList.add('active');
+    document.getElementById('tab-content-health').style.display = 'block';
+    loadHealth();
+  }
+}
+
+async function loadHealth() {
+  try {
+    const res = await fetch('/api/health');
+    const health = await res.json();
+    const container = document.getElementById('health-status-container');
+    
+    const brainsHtml = Object.entries(health.brains).map(([name, b]) => {
+      const isOk = b.status === 'connected';
+      const badgeClass = isOk ? 'connected' : 'disconnected';
+      const label = isOk ? 'Connected' : 'Offline / Unconfigured';
+      return `<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.03);">
+        <div>🧠 Model: <strong>${name}</strong> <span style="font-size:12px; color:var(--text-muted); margin-left:8px;">(Calls: ${b.calls}, Failures: ${b.failures})</span></div>
+        <span class="status-badge ${badgeClass}">● ${label}</span>
+      </div>`;
+    }).join('');
+    
+    const getBadgeClass = (status) => {
+      if (status === 'connected' || status === 'configured' || status === 'available') return 'connected';
+      if (status === 'unconfigured') return 'disconnected';
+      return 'warning';
+    };
+    
+    const getLabel = (status) => {
+      if (status === 'connected') return 'Connected';
+      if (status === 'configured') return 'Configured';
+      if (status === 'available') return 'Available / Working';
+      if (status === 'unconfigured') return 'Unconfigured';
+      if (status === 'ready_to_authenticate') return 'Ready to Auth';
+      return status;
+    };
+    
+    container.innerHTML = `
+      <div class="health-item-status" style="flex-direction: column; align-items: stretch; gap: 8px;">
+        <h3 style="font-size:13px; color:var(--primary); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:6px; font-weight:700;">🧠 Brain Federation (LLMs)</h3>
+        ${brainsHtml}
+      </div>
+      
+      <div class="health-item-status">
+        <div>📱 <strong>Telegram Human Escalation Bot</strong></div>
+        <span class="status-badge ${getBadgeClass(health.telegram)}">● ${getLabel(health.telegram)}</span>
+      </div>
+      
+      <div class="health-item-status">
+        <div>✉️ <strong>Gmail API Integrations</strong></div>
+        <span class="status-badge ${getBadgeClass(health.gmail)}">● ${getLabel(health.gmail)}</span>
+      </div>
+      
+      <div class="health-item-status">
+        <div>📗 <strong>ChromaDB Semantic Memory</strong></div>
+        <span class="status-badge ${health.memory.startsWith('connected') ? 'connected' : 'disconnected'}">● ${health.memory}</span>
+      </div>
+      
+      <div class="health-item-status">
+        <div>🌐 <strong>Playwright Browser Daemon</strong></div>
+        <span class="status-badge ${getBadgeClass(health.playwright)}">● ${getLabel(health.playwright)}</span>
+      </div>
+      
+      <div class="health-item-status">
+        <div>🤝 <strong>Reddit Community Search</strong></div>
+        <span class="status-badge ${getBadgeClass(health.reddit)}">● ${getLabel(health.reddit)}</span>
+      </div>
+    `;
+  } catch (e) {
+    document.getElementById('health-status-container').innerHTML = `<div style="color:var(--error); text-align:center; padding:20px 0;">Error checking health: ${e}</div>`;
+  }
+}
+
+async function updateBrainConnectionDots() {
+  try {
+    const res = await fetch('/api/brains');
+    const brains = await res.json();
+    for (const name of ['local', 'groq', 'gemini']) {
+      const dot = document.getElementById(`status-${name}`);
+      if (dot) {
+        if (brains[name] !== undefined) {
+          dot.style.color = 'var(--success)';
+          dot.title = 'Connected';
+        } else {
+          dot.style.color = 'var(--error)';
+          dot.title = 'Offline';
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+// ============ CONTROLS ============
+async function togglePause() {
+  const btn = document.getElementById('pause-btn');
+  const pulse = document.getElementById('status-pulse');
+  const txt = document.getElementById('status-text');
+  
+  if (btn.textContent.includes('Pause')) {
+    await fetch('/api/pause', {method:'POST'});
+    btn.innerHTML = '▶ Resume';
+    pulse.classList.add('paused');
+    txt.textContent = 'paused';
+  } else {
+    await fetch('/api/resume', {method:'POST'});
+    btn.innerHTML = '⏸ Pause';
+    pulse.classList.remove('paused');
+    txt.textContent = 'online';
+  }
+}
+
+async function runTask() {
+  const inp = document.getElementById('goal-input');
+  const goal = inp.value.trim();
+  if (!goal) return;
+  
+  // Add the user message bubble immediately
+  addChatMessage('user', goal);
+  
+  await fetch('/api/run_task', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({goal})
+  });
+  inp.value = '';
+}
+
+// ============ SKILLS ============
+async function loadSkills() {
+  const res = await fetch('/api/skills');
+  const skills = await res.json();
+  const el = document.getElementById('skills');
+  
+  if (!skills.length) {
+    el.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding:20px 0;">No skills learned yet.</div>';
+    return;
+  }
+  
+  el.innerHTML = skills.map(s => {
+    const sr = (s.success_rate*100).toFixed(0);
+    const cls = sr >= 80 ? 'high' : sr >= 50 ? 'med' : 'low';
+    const isTrusted = s.trusted || false;
+    const trustClass = isTrusted ? 'trusted' : 'untrusted';
+    const trustText = isTrusted ? 'Trusted ✅' : 'Trust 🔒';
+    return `<div class="skill-row" onclick="replaySkill('${escape(s.name)}')">
+      <div>📘 ${escape(s.name)}</div>
+      <div style="color:#94a3b8;">${s.executions}×</div>
+      <div class="skill-success-${cls}">${sr}%</div>
+      <div style="color:#94a3b8;">${Math.round(s.avg_duration_sec)}s</div>
+      <div>
+        <button class="trust-btn ${trustClass}" onclick="event.stopPropagation(); toggleSkillTrust('${s.id}')">${trustText}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleSkillTrust(id) {
+  const res = await fetch(`/api/skills/${id}/toggle_trusted`, {method:'POST'});
+  const data = await res.json();
+  if (data.ok) {
+    loadSkills();
+  }
+}
+
+function replaySkill(name) {
+  document.getElementById('goal-input').value = name;
+  runTask();
+}
+
+loadSkills();
+updateBrainConnectionDots();
+setInterval(loadSkills, 30000);
+setInterval(updateBrainConnectionDots, 10000);
+
+// ============ HELPERS ============
+function escape(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function trim(s, n) { s = String(s); return s.length > n ? s.slice(0,n)+'…' : s; }
+function formatArgs(args) {
+  if (!args) return '';
+  return JSON.stringify(args).slice(0, 60);
+}
+</script>
+</body>
+</html>

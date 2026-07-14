@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "echo-companion"
+version = "0.1.0"
+description = "An autonomous AI companion that learns workflows"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Echo Contributors"}]
+keywords = ["ai", "agent", "automation", "assistant", "llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+[project.scripts]
+echo = "run:main"
+
+[project.urls]
+Homepage = "https://github.com/YOUR_USERNAME/echo-companion"
+Issues = "https://github.com/YOUR_USERNAME/echo-companion/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
